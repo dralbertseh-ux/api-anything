@@ -1,0 +1,1113 @@
+{
+  "name": "huggingface",
+  "displayName": "Hugging Face",
+  "baseUrl": "https://huggingface.co",
+  "description": "Hugging Face Hub: search public models, datasets and Spaces, and read their repository metadata while logged out.",
+  "operations": [
+    {
+      "name": "getModel",
+      "description": "One model's record: id, author, task, library, license, parameters (from its safetensors files), downloads, likes, createdAt, lastModified, gated and tags.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/%7Bauthor%7D/%7Bname%7D",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "author",
+          "at": [
+            "path:2"
+          ]
+        },
+        {
+          "param": "name",
+          "at": [
+            "path:3"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/api/models/{author}/{name}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "huggingface.co",
+        "path": "/api/models/*/*"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": ".",
+        "pick": [
+          "id",
+          "author",
+          "task=pipeline_tag",
+          "library=library_name",
+          "license=cardData.license",
+          "parameters=safetensors.total",
+          "downloads",
+          "likes",
+          "createdAt",
+          "lastModified",
+          "gated",
+          "tags"
+        ],
+        "sample": {
+          "id": "text",
+          "author": "text",
+          "task": "text",
+          "library": "text",
+          "license": "…-2.0",
+          "parameters": 1543490000,
+          "downloads": 3036230,
+          "likes": 6584,
+          "createdAt": "2023-11-07T18:41:14.000Z",
+          "lastModified": "2024-08-12T10:20:10.000Z",
+          "gated": false,
+          "tags": [
+            "text"
+          ]
+        }
+      },
+      "params": [
+        {
+          "name": "author",
+          "type": "string",
+          "required": true,
+          "description": "the owner (user or organization): the part of the model id before \"/\"",
+          "example": "openai"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "the model name: the part of the model id after \"/\"",
+          "example": "whisper-large-v3"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false
+    },
+    {
+      "name": "searchDatasets",
+      "description": "Search datasets by name, as typed into the Filter by name box on huggingface.co/datasets (trending order, up to 30): id, author, downloads, likes, lastModified, gated, rows and modalities.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/datasets-json?sort=trending&search=%7Bq%7D&withCount=true",
+        "headers": {
+          "accept": "*/*",
+          "referer": "https://huggingface.co/datasets",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\""
+        }
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "query:search"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/datasets",
+        "steps": [
+          {
+            "action": "wait",
+            "ms": 3000
+          },
+          {
+            "action": "fill",
+            "selector": "input[placeholder=\"Filter by name\"]",
+            "value": "{q}"
+          },
+          {
+            "action": "wait",
+            "ms": 3000
+          }
+        ]
+      },
+      "match": {
+        "path": "/datasets-json"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": "datasets",
+        "pick": [
+          "id",
+          "author",
+          "downloads",
+          "likes",
+          "lastModified",
+          "gated",
+          "rows=datasetsServerInfo.numRows",
+          "modalities=datasetsServerInfo.modalities"
+        ],
+        "shape": {
+          "datasets[].author": "string",
+          "datasets[].downloads": "number",
+          "datasets[].gated": "boolean",
+          "datasets[].id": "string",
+          "datasets[].lastModified": "string",
+          "datasets[].datasetsServerInfo.numRows": "null",
+          "datasets[].datasetsServerInfo.modalities": "null",
+          "datasets[].likes": "number"
+        },
+        "sample": [
+          {
+            "id": "…82/…_…",
+            "author": "text",
+            "downloads": 744,
+            "likes": 7,
+            "lastModified": "2026-08-16T17:03:24.000Z",
+            "gated": false,
+            "rows": 7242,
+            "modalities": [
+              "text"
+            ]
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": true,
+          "description": "words in the dataset id",
+          "example": "squad"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "q": "zzqqxxwvnothingmatch"
+          },
+          "expect": "empty",
+          "purpose": "a name nothing matches reads as an empty list"
+        }
+      ]
+    },
+    {
+      "name": "getDataset",
+      "description": "Read a public dataset's card summary, downloads, likes, tags, task categories, size categories, license and last modification time.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/datasets/%7Bauthor%7D/%7Bname%7D",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "author",
+          "at": [
+            "path:2"
+          ]
+        },
+        {
+          "param": "name",
+          "at": [
+            "path:3"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/api/datasets/{author}/{name}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "huggingface.co",
+        "path": "/api/datasets/*/*"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "",
+        "extract": ".",
+        "pick": [
+          "id",
+          "description",
+          "downloads",
+          "likes",
+          "tags",
+          "taskCategories=cardData.task_categories",
+          "sizeCategories=cardData.size_categories",
+          "license=cardData.license",
+          "lastModified"
+        ],
+        "sample": {
+          "id": "…8k",
+          "description": "text",
+          "downloads": 2016870,
+          "likes": 2029,
+          "tags": [
+            "text"
+          ],
+          "taskCategories": [
+            "text"
+          ],
+          "sizeCategories": [
+            "1K<n<10K"
+          ],
+          "license": [
+            "text"
+          ],
+          "lastModified": "2026-03-23T10:18:13.000Z"
+        }
+      },
+      "params": [
+        {
+          "name": "author",
+          "type": "string",
+          "required": true,
+          "description": "dataset owner, the part of the repository id before the slash",
+          "example": "openai"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "dataset name, the part of the repository id after the slash",
+          "example": "gsm8k"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false
+    },
+    {
+      "name": "searchSpaces",
+      "description": "Search public Spaces by name, returning the first page of titles, SDKs, emoji, likes and last modification times.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/spaces-json?search=%7Bq%7D&includeNonRunning=true&withCount=true",
+        "headers": {
+          "accept": "*/*",
+          "referer": "https://huggingface.co/spaces",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\""
+        }
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "query:search"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/spaces",
+        "steps": [
+          {
+            "action": "wait",
+            "ms": 3000
+          },
+          {
+            "action": "fill",
+            "selector": "input[placeholder=\"Filter by name\"]",
+            "value": "{q}"
+          },
+          {
+            "action": "wait",
+            "ms": 3000
+          }
+        ]
+      },
+      "match": {
+        "path": "/spaces-json"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": "spaces",
+        "pick": [
+          "id",
+          "title",
+          "emoji",
+          "sdk",
+          "likes",
+          "lastModified"
+        ],
+        "shape": {
+          "spaces[].emoji": "string",
+          "spaces[].id": "string",
+          "spaces[].lastModified": "string",
+          "spaces[].likes": "number",
+          "spaces[].sdk": "string",
+          "spaces[].title": "string"
+        },
+        "sample": [
+          {
+            "id": "…-0.5-…",
+            "title": "text",
+            "emoji": "text",
+            "sdk": "text",
+            "likes": 201,
+            "lastModified": "2024-09-07T05:22:32.000Z"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": true,
+          "description": "words in the Space repository id",
+          "example": "gradio"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "q": "zzqqxxwvnothingmatch"
+          },
+          "expect": "empty",
+          "purpose": "an unmatched name returns an empty list"
+        }
+      ]
+    },
+    {
+      "name": "getSpace",
+      "description": "Read a public Space's title, SDK, runtime stage, hardware, likes and linked model and dataset repositories.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/spaces/%7Bauthor%7D/%7Bname%7D",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "author",
+          "at": [
+            "path:2"
+          ]
+        },
+        {
+          "param": "name",
+          "at": [
+            "path:3"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/api/spaces/{author}/{name}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "huggingface.co",
+        "path": "/api/spaces/*/*"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "",
+        "extract": ".",
+        "pick": [
+          "id",
+          "title=cardData.title",
+          "emoji=cardData.emoji",
+          "sdk",
+          "runtimeStage=runtime.stage",
+          "hardware=runtime.hardware",
+          "likes",
+          "models",
+          "datasets",
+          "lastModified"
+        ],
+        "sample": {
+          "id": "text",
+          "title": "text",
+          "emoji": "text",
+          "sdk": "text",
+          "runtimeStage": "text",
+          "hardware": {
+            "current": null,
+            "requested": "text"
+          },
+          "likes": 11,
+          "lastModified": "2026-12-17T23:44:04.000Z"
+        }
+      },
+      "params": [
+        {
+          "name": "author",
+          "type": "string",
+          "required": true,
+          "description": "Space owner, the part of the repository id before the slash",
+          "example": "gradio"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Space name, the part of the repository id after the slash",
+          "example": "hello_world"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false
+    },
+    {
+      "name": "searchModels",
+      "description": "Search models by repository name, returning up to 30 results in the chosen order.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/models-json?sort=%7Bsort%7D&search=%7Bq%7D&withCount=true",
+        "headers": {
+          "accept": "*/*",
+          "referer": "https://huggingface.co/models?sort={sort}",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\""
+        }
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "query:search"
+          ]
+        },
+        {
+          "param": "sort",
+          "at": [
+            "query:sort"
+          ]
+        },
+        {
+          "param": "sort",
+          "at": [
+            "header:referer"
+          ],
+          "template": "https://huggingface.co/models?sort={sort}"
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/models?sort={sort}",
+        "steps": [
+          {
+            "action": "wait",
+            "ms": 3000
+          },
+          {
+            "action": "fill",
+            "selector": "input[placeholder=\"Filter by name\"]",
+            "value": "{q}"
+          },
+          {
+            "action": "wait",
+            "ms": 3000
+          }
+        ]
+      },
+      "match": {
+        "path": "/models-json"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": "models",
+        "pick": [
+          "id",
+          "author",
+          "name=id~/(.+)$",
+          "task=pipeline_tag",
+          "downloads",
+          "likes",
+          "lastModified",
+          "gated"
+        ],
+        "shape": {
+          "models[].author": "string",
+          "models[].downloads": "number",
+          "models[].gated": "boolean",
+          "models[].id": "string",
+          "models[].lastModified": "string",
+          "models[].likes": "number",
+          "models[].pipeline_tag": "null"
+        },
+        "sample": [
+          {
+            "id": "text",
+            "author": "text",
+            "name": "text",
+            "task": "text",
+            "downloads": 27762300,
+            "likes": 2853,
+            "lastModified": "2024-02-19T11:06:12.000Z",
+            "gated": false
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": true,
+          "description": "words in the model id",
+          "example": "bert"
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "description": "ordering of the search results",
+          "example": "likes",
+          "default": "trending",
+          "enum": [
+            "trending",
+            "likes",
+            "downloads",
+            "created",
+            "modified"
+          ]
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "q": "bert",
+            "sort": "modified"
+          },
+          "expect": "result",
+          "purpose": "a non-default ordering returns a different set of recent model results"
+        },
+        {
+          "args": {
+            "q": "zzqqxxwvnothingmatch"
+          },
+          "expect": "empty",
+          "purpose": "a name nothing matches reads as an empty list"
+        }
+      ],
+      "links": [
+        {
+          "from": "author",
+          "to": {
+            "op": "getModel",
+            "arg": "author"
+          }
+        },
+        {
+          "from": "name",
+          "to": {
+            "op": "getModel",
+            "arg": "name"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getModelFiles",
+      "description": "List the first page of files and directories at the root of a public model repository on its main revision, without downloading file contents.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/%7Bauthor%7D/%7Bname%7D/tree/main",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "author",
+          "at": [
+            "path:2"
+          ]
+        },
+        {
+          "param": "name",
+          "at": [
+            "path:3"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/api/models/{author}/{name}/tree/main"
+      },
+      "match": {
+        "path": "/api/models/*/*/tree/main"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "pick": [
+          "path",
+          "size",
+          "type"
+        ],
+        "shape": {
+          "[].type": "string",
+          "[].size": "number",
+          "[].path": "string"
+        },
+        "sample": [
+          {
+            "path": "text",
+            "size": 0,
+            "type": "text"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "author",
+          "type": "string",
+          "required": true,
+          "description": "model owner, the part of the repository id before the slash",
+          "example": "google-bert"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "model name, the part of the repository id after the slash",
+          "example": "bert-base-uncased"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false
+    },
+    {
+      "name": "listModels",
+      "description": "Browse or search public models through the official Hugging Face Hub API, with a result limit and sort order.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models?search=%7Bq%7D&sort=%7Bsort%7D&direction=-1&limit=%7Blimit%7D&expand[]=author&expand[]=pipeline_tag&expand[]=library_name&expand[]=downloads&expand[]=likes&expand[]=gated&expand[]=createdAt&expand[]=lastModified",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "query:search"
+          ]
+        },
+        {
+          "param": "sort",
+          "at": [
+            "query:sort"
+          ]
+        },
+        {
+          "param": "limit",
+          "at": [
+            "query:limit"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/api/models?search={q}&sort={sort}&direction=-1&limit={limit}&expand[]=author&expand[]=pipeline_tag&expand[]=library_name&expand[]=downloads&expand[]=likes&expand[]=gated&expand[]=createdAt&expand[]=lastModified"
+      },
+      "match": {
+        "method": "GET",
+        "host": "huggingface.co",
+        "path": "/api/models"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": ".",
+        "pick": [
+          "id",
+          "author",
+          "task=pipeline_tag",
+          "library=library_name",
+          "downloads",
+          "likes",
+          "gated",
+          "createdAt",
+          "lastModified"
+        ],
+        "sample": [
+          {
+            "id": "text",
+            "author": "text",
+            "task": "text",
+            "library": "text",
+            "downloads": 27762300,
+            "likes": 2853,
+            "gated": false,
+            "createdAt": "2022-03-02T23:29:04.000Z",
+            "lastModified": "2024-02-19T11:06:12.000Z"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": false,
+          "description": "A substring of a model repository ID. Omit it to browse.",
+          "default": "",
+          "example": "bert"
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "description": "Hub API sort key, descending.",
+          "default": "trendingScore",
+          "example": "downloads",
+          "enum": [
+            "trendingScore",
+            "likes",
+            "downloads",
+            "createdAt",
+            "lastModified"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "description": "Maximum number of repositories on the first page.",
+          "default": 10,
+          "example": 3,
+          "min": 1,
+          "max": 100,
+          "pattern": "[0-9]+",
+          "hint": "a whole number from 1 to 100"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "limit": 1
+          },
+          "expect": "result",
+          "purpose": "omitting the query browses the public Hub"
+        },
+        {
+          "args": {
+            "q": "zzqqxxwvnothingmatch",
+            "limit": 1
+          },
+          "expect": "empty",
+          "purpose": "an unmatched repository id returns an empty list"
+        }
+      ]
+    },
+    {
+      "name": "listDatasets",
+      "description": "Browse or search public datasets through the official Hugging Face Hub API, with a result limit and sort order.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/datasets?search=%7Bq%7D&sort=%7Bsort%7D&direction=-1&limit=%7Blimit%7D&expand[]=author&expand[]=downloads&expand[]=likes&expand[]=gated&expand[]=createdAt&expand[]=lastModified",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "query:search"
+          ]
+        },
+        {
+          "param": "sort",
+          "at": [
+            "query:sort"
+          ]
+        },
+        {
+          "param": "limit",
+          "at": [
+            "query:limit"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/api/datasets?search={q}&sort={sort}&direction=-1&limit={limit}&expand[]=author&expand[]=downloads&expand[]=likes&expand[]=gated&expand[]=createdAt&expand[]=lastModified"
+      },
+      "match": {
+        "method": "GET",
+        "host": "huggingface.co",
+        "path": "/api/datasets"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": ".",
+        "pick": [
+          "id",
+          "author",
+          "downloads",
+          "likes",
+          "gated",
+          "createdAt",
+          "lastModified"
+        ],
+        "sample": [
+          {
+            "id": "…_v2",
+            "author": "text",
+            "downloads": 168942,
+            "likes": 473,
+            "gated": false,
+            "createdAt": "2022-03-02T23:29:22.000Z",
+            "lastModified": "2024-03-04T13:54:37.000Z"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": false,
+          "description": "A substring of a dataset repository ID. Omit it to browse.",
+          "default": "",
+          "example": "squad"
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "description": "Hub API sort key, descending.",
+          "default": "trendingScore",
+          "example": "downloads",
+          "enum": [
+            "trendingScore",
+            "likes",
+            "downloads",
+            "createdAt",
+            "lastModified"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "description": "Maximum number of repositories on the first page.",
+          "default": 10,
+          "example": 3,
+          "min": 1,
+          "max": 100,
+          "pattern": "[0-9]+",
+          "hint": "a whole number from 1 to 100"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "limit": 1
+          },
+          "expect": "result",
+          "purpose": "omitting the query browses the public Hub"
+        },
+        {
+          "args": {
+            "q": "zzqqxxwvnothingmatch",
+            "limit": 1
+          },
+          "expect": "empty",
+          "purpose": "an unmatched repository id returns an empty list"
+        }
+      ]
+    },
+    {
+      "name": "listSpaces",
+      "description": "Browse or search public Spaces through the official Hugging Face Hub API, with a result limit and sort order.",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/spaces?search=%7Bq%7D&sort=%7Bsort%7D&direction=-1&limit=%7Blimit%7D&expand[]=author&expand[]=cardData&expand[]=sdk&expand[]=likes&expand[]=createdAt&expand[]=lastModified",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "query:search"
+          ]
+        },
+        {
+          "param": "sort",
+          "at": [
+            "query:sort"
+          ]
+        },
+        {
+          "param": "limit",
+          "at": [
+            "query:limit"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://huggingface.co/api/spaces?search={q}&sort={sort}&direction=-1&limit={limit}&expand[]=author&expand[]=cardData&expand[]=sdk&expand[]=likes&expand[]=createdAt&expand[]=lastModified"
+      },
+      "match": {
+        "method": "GET",
+        "host": "huggingface.co",
+        "path": "/api/spaces"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": ".",
+        "pick": [
+          "id",
+          "author",
+          "title=cardData.title",
+          "emoji=cardData.emoji",
+          "sdk",
+          "likes",
+          "createdAt",
+          "lastModified"
+        ],
+        "sample": [
+          {
+            "id": "…-2",
+            "author": "text",
+            "title": "text",
+            "emoji": "text",
+            "sdk": "text",
+            "likes": 670,
+            "createdAt": "2023-03-25T16:40:29.000Z",
+            "lastModified": "2026-12-12T14:10:16.000Z"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": false,
+          "description": "A substring of a Space repository ID. Omit it to browse.",
+          "default": "",
+          "example": "gradio"
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "description": "Hub API sort key, descending.",
+          "default": "trendingScore",
+          "example": "likes",
+          "enum": [
+            "trendingScore",
+            "likes",
+            "createdAt",
+            "lastModified"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "description": "Maximum number of repositories on the first page.",
+          "default": 10,
+          "example": 3,
+          "min": 1,
+          "max": 100,
+          "pattern": "[0-9]+",
+          "hint": "a whole number from 1 to 100"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "limit": 1
+          },
+          "expect": "result",
+          "purpose": "omitting the query browses the public Hub"
+        },
+        {
+          "args": {
+            "q": "zzqqxxwvnothingmatch",
+            "limit": 1
+          },
+          "expect": "empty",
+          "purpose": "an unmatched repository id returns an empty list"
+        }
+      ]
+    }
+  ]
+}

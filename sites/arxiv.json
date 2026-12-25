@@ -1,0 +1,813 @@
+{
+  "name": "arxiv",
+  "displayName": "arXiv",
+  "baseUrl": "https://arxiv.org",
+  "description": "Search arXiv papers by category, title, author, abstract and date, read abstracts, and list new and recent submissions.",
+  "operations": [
+    {
+      "name": "queryPapers",
+      "description": "Search papers by category, title, author, abstract and submission date, with full abstracts. countPapers gives the total.",
+      "request": {
+        "method": "GET",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:%7Bcategory%7D%20AND%20(%7Bquery%7D)%20AND%20submittedDate:%5B%7Bfrom%7D0000%20TO%20%7Bto%7D2359%5D&start=%7Bstart%7D&max_results=%7Blimit%7D&sortBy=%7BsortBy%7D&sortOrder=%7BsortOrder%7D",
+        "headers": {
+          "accept": "application/atom+xml"
+        }
+      },
+      "slots": [
+        {
+          "param": "category",
+          "at": [
+            "query:search_query"
+          ],
+          "template": "cat:{category} AND ({query}) AND submittedDate:[{from}0000 TO {to}2359]"
+        },
+        {
+          "param": "start",
+          "at": [
+            "query:start"
+          ]
+        },
+        {
+          "param": "limit",
+          "at": [
+            "query:max_results"
+          ]
+        },
+        {
+          "param": "sortBy",
+          "at": [
+            "query:sortBy"
+          ]
+        },
+        {
+          "param": "sortOrder",
+          "at": [
+            "query:sortOrder"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://export.arxiv.org/api/query?search_query=cat:{category} AND ({query}) AND submittedDate:[{from}0000 TO {to}2359]&start={start}&max_results={limit}&sortBy={sortBy}&sortOrder={sortOrder}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "export.arxiv.org",
+        "path": "/api/query"
+      },
+      "response": {
+        "format": "html",
+        "contentType": "application/atom+xml",
+        "pick": [
+          "id=url~/abs/(.+)",
+          "title",
+          "authors",
+          "abstract",
+          "published",
+          "updated",
+          "primaryCategory",
+          "categories",
+          "comment",
+          "journalRef",
+          "doi",
+          "pdfUrl"
+        ],
+        "html": {
+          "items": "feed > entry",
+          "fields": {
+            "url": "id",
+            "title": "title",
+            "authors": "all:author > name",
+            "abstract": "summary",
+            "published": "published",
+            "updated": "updated",
+            "primaryCategory": "arxiv\\:primary_category@term",
+            "categories": "all:category@term",
+            "comment": "arxiv\\:comment",
+            "journalRef": "arxiv\\:journal_ref",
+            "doi": "arxiv\\:doi",
+            "pdfUrl": "link[title=pdf]@href"
+          }
+        },
+        "key": "id"
+      },
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "arXiv API query: fields ti (title), au (author), abs (abstract), jr (journal), all, joined with AND, OR, ANDNOT, phrases in double quotes. Example: ti:diffusion AND abs:\"protein design\".",
+          "example": "ti:diffusion AND abs:\"protein design\"",
+          "pattern": "(?!\\s*$)[^\\x00-\\x1f\\x7f]+",
+          "hint": "nonblank text"
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false,
+          "description": "arXiv category such as cs.LG or q-bio.BM, an archive such as cs.*, or * for all.",
+          "default": "*",
+          "pattern": "[A-Za-z.*-]+",
+          "hint": "a category such as cs.LG, an archive such as cs.*, or *"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false,
+          "description": "First submission date, as YYYYMMDD.",
+          "default": "19910101",
+          "pattern": "[0-9]{8}",
+          "hint": "YYYYMMDD"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": false,
+          "description": "Last submission date, as YYYYMMDD.",
+          "default": "21001231",
+          "pattern": "[0-9]{8}",
+          "hint": "YYYYMMDD"
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "required": false,
+          "description": "How many papers to skip: add limit to it for the next page.",
+          "example": 0,
+          "default": 0,
+          "pattern": "[0-9]+",
+          "hint": "a whole number from 0 to 30000",
+          "min": 0,
+          "max": 30000
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "description": "Papers per page, from 1 to 200.",
+          "example": 25,
+          "default": 25,
+          "pattern": "[0-9]+",
+          "hint": "a whole number from 1 to 200",
+          "min": 1,
+          "max": 200
+        },
+        {
+          "name": "sortBy",
+          "type": "string",
+          "required": false,
+          "description": "relevance, submittedDate or lastUpdatedDate.",
+          "default": "relevance",
+          "enum": [
+            "relevance",
+            "submittedDate",
+            "lastUpdatedDate"
+          ]
+        },
+        {
+          "name": "sortOrder",
+          "type": "string",
+          "required": false,
+          "description": "descending or ascending.",
+          "default": "descending",
+          "enum": [
+            "descending",
+            "ascending"
+          ]
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "query": "abs:\"graph neural\"",
+            "category": "cs.LG",
+            "from": "20240101",
+            "to": "20240131",
+            "start": 5,
+            "limit": 5,
+            "sortBy": "submittedDate",
+            "sortOrder": "ascending"
+          },
+          "expect": "result",
+          "purpose": "Every argument at once: machine learning papers from January 2024, oldest first, from the sixth on."
+        },
+        {
+          "args": {
+            "query": "all:zzqqxxwv"
+          },
+          "expect": "empty",
+          "purpose": "A word in no paper."
+        },
+        {
+          "args": {
+            "query": "ti:diffusion",
+            "from": "20990101"
+          },
+          "expect": "empty",
+          "purpose": "No paper was submitted that late."
+        }
+      ],
+      "paging": {
+        "param": "start"
+      },
+      "links": [
+        {
+          "from": "id",
+          "to": {
+            "op": "getPaper",
+            "arg": "id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "countPapers",
+      "description": "Total number of papers that match the same query as queryPapers.",
+      "request": {
+        "method": "GET",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:%7Bcategory%7D%20AND%20(%7Bquery%7D)%20AND%20submittedDate:%5B%7Bfrom%7D0000%20TO%20%7Bto%7D2359%5D&max_results=1",
+        "headers": {
+          "accept": "application/atom+xml"
+        }
+      },
+      "slots": [
+        {
+          "param": "category",
+          "at": [
+            "query:search_query"
+          ],
+          "template": "cat:{category} AND ({query}) AND submittedDate:[{from}0000 TO {to}2359]"
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://export.arxiv.org/api/query?search_query=cat:{category} AND ({query}) AND submittedDate:[{from}0000 TO {to}2359]&max_results=1"
+      },
+      "match": {
+        "method": "GET",
+        "host": "export.arxiv.org",
+        "path": "/api/query"
+      },
+      "response": {
+        "format": "html",
+        "contentType": "application/atom+xml",
+        "html": {
+          "items": "feed",
+          "fields": {
+            "total": "opensearch\\:totalresults"
+          }
+        }
+      },
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "arXiv API query: fields ti (title), au (author), abs (abstract), jr (journal), all, joined with AND, OR, ANDNOT, phrases in double quotes. Example: ti:diffusion AND abs:\"protein design\".",
+          "example": "ti:diffusion AND abs:\"protein design\"",
+          "pattern": "(?!\\s*$)[^\\x00-\\x1f\\x7f]+",
+          "hint": "nonblank text"
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": false,
+          "description": "arXiv category such as cs.LG or q-bio.BM, an archive such as cs.*, or * for all.",
+          "default": "*",
+          "pattern": "[A-Za-z.*-]+",
+          "hint": "a category such as cs.LG, an archive such as cs.*, or *"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "required": false,
+          "description": "First submission date, as YYYYMMDD.",
+          "default": "19910101",
+          "pattern": "[0-9]{8}",
+          "hint": "YYYYMMDD"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "required": false,
+          "description": "Last submission date, as YYYYMMDD.",
+          "default": "21001231",
+          "pattern": "[0-9]{8}",
+          "hint": "YYYYMMDD"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "query": "abs:\"graph neural\"",
+            "category": "cs.LG",
+            "from": "20240101",
+            "to": "20240131"
+          },
+          "expect": "result",
+          "purpose": "Category and dates lower the count."
+        }
+      ]
+    },
+    {
+      "name": "searchPapers",
+      "description": "Search public papers by field, sort order and result offset.",
+      "request": {
+        "method": "GET",
+        "url": "https://arxiv.org/search/?query=%7Bq%7D&searchtype=%7Bsearchtype%7D&order=%7Border%7D&start=%7Bstart%7D&size=50",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "query:query"
+          ]
+        },
+        {
+          "param": "searchtype",
+          "at": [
+            "query:searchtype"
+          ]
+        },
+        {
+          "param": "order",
+          "at": [
+            "query:order"
+          ]
+        },
+        {
+          "param": "start",
+          "at": [
+            "query:start"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://arxiv.org/search/?query={q}&searchtype={searchtype}&order={order}&start={start}&size=50"
+      },
+      "match": {
+        "method": "GET",
+        "host": "arxiv.org",
+        "path": "/search/"
+      },
+      "response": {
+        "format": "html",
+        "contentType": "text/html; charset=utf-8",
+        "pick": [
+          "id=url~/abs/(.+)",
+          "title",
+          "authors",
+          "abstract",
+          "submitted",
+          "subjects"
+        ],
+        "html": {
+          "items": "li.arxiv-result",
+          "fields": {
+            "url": "p.list-title a@href",
+            "title": "p.title",
+            "authors": "all:p.authors a",
+            "abstract": "span.abstract-short",
+            "submitted": "p.is-size-7",
+            "subjects": "all:span.tag"
+          },
+          "empty": "p.has-text-warning"
+        },
+        "sample": [
+          {
+            "id": "2612.40292",
+            "title": "text",
+            "authors": [
+              "text"
+            ],
+            "abstract": "text",
+            "submitted": "text",
+            "subjects": [
+              "text"
+            ]
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": true,
+          "description": "Search terms interpreted according to searchtype.",
+          "example": "transformer"
+        },
+        {
+          "name": "searchtype",
+          "type": "string",
+          "required": false,
+          "description": "Search field, such as all, title or author.",
+          "default": "all",
+          "enum": [
+            "all",
+            "title",
+            "author",
+            "abstract",
+            "comments",
+            "journal_ref",
+            "acm_class",
+            "msc_class",
+            "report_num",
+            "paper_id",
+            "doi",
+            "orcid",
+            "license",
+            "author_id",
+            "help",
+            "full_text"
+          ]
+        },
+        {
+          "name": "order",
+          "type": "string",
+          "required": false,
+          "description": "Sort order; the empty string selects relevance.",
+          "default": "-announced_date_first",
+          "enum": [
+            "-announced_date_first",
+            "announced_date_first",
+            "-submitted_date",
+            "submitted_date",
+            ""
+          ]
+        },
+        {
+          "name": "start",
+          "type": "string",
+          "required": false,
+          "description": "Zero-based result offset; use multiples of 50 for subsequent pages.",
+          "default": "0",
+          "pattern": "[0-9]+"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "q": "Lee",
+            "searchtype": "author",
+            "order": "submitted_date",
+            "start": "50"
+          },
+          "expect": "result",
+          "purpose": "Author search, oldest submission first, on the second page."
+        },
+        {
+          "args": {
+            "q": "zzqqxxwvnothingmatch"
+          },
+          "expect": "empty",
+          "purpose": "A query with no matches returns an empty list."
+        }
+      ],
+      "paging": {
+        "param": "start"
+      },
+      "links": [
+        {
+          "from": "id",
+          "to": {
+            "op": "getPaper",
+            "arg": "id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getPaper",
+      "description": "Read a paper abstract page and its bibliographic metadata.",
+      "request": {
+        "method": "GET",
+        "url": "https://arxiv.org/abs/%7Bid%7D",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "id",
+          "at": [
+            "path:1"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://arxiv.org/abs/{id}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "arxiv.org",
+        "path": "/abs/*"
+      },
+      "response": {
+        "format": "html",
+        "contentType": "text/html; charset=utf-8",
+        "html": {
+          "items": "html",
+          "fields": {
+            "id": "meta[name=citation_arxiv_id]@content",
+            "title": "meta[name=citation_title]@content",
+            "authors": "all:meta[name=citation_author]@content",
+            "abstract": "meta[name=citation_abstract]@content",
+            "submitted": "meta[name=citation_date]@content",
+            "pdfUrl": "meta[name=citation_pdf_url]@content",
+            "versionUrl": "meta[property=og:url]@content",
+            "primarySubject": ".primary-subject",
+            "subjects": "td.subjects",
+            "comments": "td.comments",
+            "journalRef": "td.journal-ref",
+            "doi": "td.doi a@href"
+          }
+        },
+        "sample": [
+          {
+            "id": "1706.03762",
+            "title": "text",
+            "authors": [
+              "text"
+            ],
+            "abstract": "text",
+            "submitted": "2017/06/12",
+            "pdfUrl": "text",
+            "versionUrl": "text",
+            "primarySubject": "text",
+            "subjects": "text",
+            "comments": "15 pages, 5 …",
+            "journalRef": null,
+            "doi": null
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "arXiv identifier, for example 1706.03762 or hep-th/9711200.",
+          "example": "1706.03762"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "id": "9912.99999"
+          },
+          "expect": "input",
+          "purpose": "A nonexistent paper answers 404."
+        }
+      ]
+    },
+    {
+      "name": "listNew",
+      "description": "List the latest new submissions in an arXiv category.",
+      "request": {
+        "method": "GET",
+        "url": "https://arxiv.org/list/%7Bcategory%7D/new",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "category",
+          "at": [
+            "path:1"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://arxiv.org/list/{category}/new"
+      },
+      "match": {
+        "method": "GET",
+        "host": "arxiv.org",
+        "path": "/list/*/new"
+      },
+      "response": {
+        "format": "html",
+        "contentType": "text/html; charset=utf-8",
+        "pick": [
+          "id=url~/abs/(.+)",
+          "title",
+          "authors",
+          "subjects"
+        ],
+        "html": {
+          "items": "dl:has(h3:contains(New submissions)) dt",
+          "fields": {
+            "url": "a[title=Abstract]@href",
+            "title": "+ dd div.list-title",
+            "authors": "all:+ dd div.list-authors a",
+            "subjects": "+ dd div.list-subjects"
+          }
+        },
+        "sample": [
+          {
+            "id": "2612.37772",
+            "title": "text",
+            "authors": [
+              "text"
+            ],
+            "subjects": "text"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "category",
+          "type": "string",
+          "required": true,
+          "description": "arXiv category, such as cs.LG, cs.CL or math.CO.",
+          "example": "cs.LG"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "links": [
+        {
+          "from": "id",
+          "to": {
+            "op": "getPaper",
+            "arg": "id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "listRecent",
+      "description": "List a category's submissions of the last five announcement days, 50 a page.",
+      "request": {
+        "method": "GET",
+        "url": "https://arxiv.org/list/%7Bcategory%7D/recent?skip=%7Bskip%7D&show=50",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=0, i",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-dest": "document",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-user": "?1",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "category",
+          "at": [
+            "path:1"
+          ]
+        },
+        {
+          "param": "skip",
+          "at": [
+            "query:skip"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://arxiv.org/list/{category}/recent?skip={skip}&show=50"
+      },
+      "match": {
+        "method": "GET",
+        "host": "arxiv.org",
+        "path": "/list/*/recent"
+      },
+      "response": {
+        "format": "html",
+        "contentType": "text/html; charset=utf-8",
+        "pick": [
+          "id=url~/abs/(.+)",
+          "title",
+          "authors",
+          "subjects"
+        ],
+        "html": {
+          "items": "dl dt",
+          "fields": {
+            "url": "a[title=Abstract]@href",
+            "title": "+ dd div.list-title",
+            "authors": "all:+ dd div.list-authors a",
+            "subjects": "+ dd div.list-subjects"
+          }
+        },
+        "sample": [
+          {
+            "id": "2612.39741",
+            "title": "text",
+            "authors": [
+              "text"
+            ],
+            "subjects": "text"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "category",
+          "type": "string",
+          "required": true,
+          "description": "arXiv category, such as cs.LG, cs.CL or math.CO.",
+          "example": "cs.LG"
+        },
+        {
+          "name": "skip",
+          "type": "number",
+          "required": false,
+          "description": "How many papers to skip: 0, 50, 100 and so on. Other values are refused by the site.",
+          "example": 0,
+          "default": 0,
+          "pattern": "[0-9]+",
+          "hint": "a whole number from 0 to 100000",
+          "min": 0,
+          "max": 100000
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "category": "cs.LG",
+            "skip": 50
+          },
+          "expect": "result",
+          "purpose": "The second page of a busy category."
+        }
+      ],
+      "links": [
+        {
+          "from": "id",
+          "to": {
+            "op": "getPaper",
+            "arg": "id"
+          }
+        }
+      ]
+    }
+  ],
+  "pace": {
+    "minIntervalMs": 3000
+  }
+}

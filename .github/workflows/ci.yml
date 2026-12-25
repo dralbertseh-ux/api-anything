@@ -1,0 +1,200 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A pull request's newer commit stops the run of the one before. A commit on main always gets its whole
+# run, in a group of its own: in a shared one, even without cancelling, a second waiting run replaces the first.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Actions are pinned by commit SHA (a tag can be moved), and no job keeps the token in .git or restores
+# a cache. Every job runs on GitHub's runners, which are free for a public repository and run side by
+# side: a fork's pull request gets the same machines and no maintainer's.
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # a production advisory should not wait for someone to notice it; the endpoint is not mirrored
+      # everywhere (registry.npmmirror.com answers 404 for it), so name the registry.
+      - run: npm audit --omit=dev --audit-level=high --registry=https://registry.npmjs.org
+      - run: npm run lint
+      - run: npm run check
+      # install the packed tarball outside the checkout and run its CLI and library
+      - run: npm run smoke:pack
+
+  test:
+    # The whole suite, split by file (test/shard.ts). 22 is the oldest supported Node; its fetch decodes fewer
+    # encodings than 24's.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        shard: [1, 2, 3, 4]
+    name: test (node ${{ matrix.node }}, ${{ matrix.shard }}/4)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      # A new machine's first Chrome can take over 30 s to start beside the test files that wait for it.
+      - run: >-
+          node -e "require('playwright-core').chromium.launch({ channel: 'chrome', timeout: 120000 }).then((b) => b.close())"
+      # The browser tests drive the runner's installed Google Chrome; login opens a visible window.
+      # REQUIRE_BROWSER=1 fails the run when no browser is found, where the browser tests would skip.
+      # Most of a browser test is waiting, so more files run at once than the runner has cores.
+      - run: xvfb-run -a node --import tsx test/shard.ts ${{ matrix.shard }}/4 --concurrency 6
+        env:
+          REQUIRE_BROWSER: "1"
+
+  windows:
+    # In more parts than Linux: a Windows runner starts later and runs fewer files at once.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    name: windows (${{ matrix.shard }}/8)
+    steps:
+      # The tests write their homes and Chrome profiles to the temp folder. By default that is on C:, where a new
+      # profile's first page takes about 1 s, and 4 to 7 s beside three others; on the runner's own disk, under 1 s.
+      # npm's cache moves too: smoke:pack is mostly one npm install.
+      - name: Temporary files and npm's cache on the fast disk
+        run: |
+          "DEFAULT_TEMP=$env:TEMP", "TEMP=$env:RUNNER_TEMP", "TMP=$env:RUNNER_TEMP", "npm_config_cache=$env:RUNNER_TEMP\npm-cache" >> $env:GITHUB_ENV
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # as on Linux
+      - run: >-
+          node -e "require('playwright-core').chromium.launch({ channel: 'chrome', timeout: 120000 }).then((b) => b.close())"
+      # Four files at once leave the four cores some room; with five or six, waits inside tests ran out.
+      # The first part gives up 100 s of tests, four files at a time, for the 25 s that its two other steps take.
+      - run: node --import tsx test/shard.ts ${{ matrix.shard }}/8 --concurrency 4 --reserve 100
+        env:
+          REQUIRE_BROWSER: "1"
+      - run: npm run smoke:pack
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+      # A user's home can be on another drive than the package, and under a short 8.3 name, as the default temp
+      # folder is here: what copies files from one to the other runs once more there. Learning in Chrome copies none.
+      - name: Files copied between two drives
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        run: >-
+          node --import tsx --test --test-reporter=spec --test-skip-pattern="learned side by side"
+          test/skill.test.ts test/files.test.ts test/setup.test.ts
+        env:
+          TEMP: ${{ env.DEFAULT_TEMP }}
+          TMP: ${{ env.DEFAULT_TEMP }}
+
+  python:
+    # The Python client in python/: build it, install the wheel in a fresh venv and run the unit tests
+    # against it (a fake server on localhost; no Node, no network). Every released minor that
+    # pyproject's requires-python allows is tested, 3.9 through 3.15 (add a new one when it ships): a
+    # typing or stdlib change between minors is not visible from one end only.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # the last one listed is the one `python` runs
+          python-version: |
+            3.9
+            3.10
+            3.11
+            3.12
+            3.14
+            3.15
+            3.13
+      - run: python -m pip install build
+      - run: python -m build
+      - name: Test the built wheel on every version
+        run: |
+          test_on() {
+            "python$1" -m venv "$RUNNER_TEMP/venv-$1"
+            "$RUNNER_TEMP/venv-$1/bin/pip" install -q dist/*.whl
+            # the framework adapters' tests skip where their framework is not installed
+            if [ "$1" = 3.13 ]; then "$RUNNER_TEMP/venv-$1/bin/pip" install -q langchain-core openai-agents; fi
+            "$RUNNER_TEMP/venv-$1/bin/python" -m unittest discover -s tests -t . -v
+          }
+          versions="3.9 3.10 3.11 3.12 3.13 3.14 3.15"
+          for v in $versions; do (test_on "$v" > "$RUNNER_TEMP/$v.log" 2>&1; echo $? > "$RUNNER_TEMP/$v.exit") & done
+          wait
+          failed=0
+          for v in $versions; do
+            echo "::group::Python $v (exit $(cat "$RUNNER_TEMP/$v.exit"))"; cat "$RUNNER_TEMP/$v.log"; echo "::endgroup::"
+            [ "$(cat "$RUNNER_TEMP/$v.exit")" = 0 ] || { echo "::error::Python $v failed"; failed=1; }
+          done
+          exit $failed
+
+  secrets:
+    # Runs for a fork's pull request too: its commits are the ones most worth scanning before review.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks, verified by SHA-256
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+      # every commit's diff, with --remerge-diff showing what a merge changed beyond an automatic
+      # merge; then the checked-out tree
+      - name: Scan the history and the tree
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner --log-opts="--remerge-diff" .
+          "$RUNNER_TEMP/gitleaks" dir --config .gitleaks.toml --redact --no-banner .
+
+  # One check to require in branch protection: a skipped or cancelled job never passes for a green one.
+  ci:
+    name: CI
+    if: always()
+    needs: [static, test, windows, python, secrets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::Jobs that did not succeed: ${failed//$'\n'/, }"
+            exit 1
+          fi

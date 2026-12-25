@@ -1,0 +1,389 @@
+{
+  "name": "kayak",
+  "displayName": "KAYAK",
+  "baseUrl": "https://www.kayak.com",
+  "description": "Featured round-trip fares and historical monthly prices from KAYAK's public flight route guides.",
+  "pace": {
+    "minIntervalMs": 3000
+  },
+  "operations": [
+    {
+      "name": "getRouteDeals",
+      "description": "List the featured round-trip deals on KAYAK's public guide for a route. Not a search by travel date.",
+      "request": {
+        "method": "GET",
+        "url": "https://www.kayak.com/flight-routes/%7Borigin%7D/%7Bdestination%7D",
+        "headers": {
+          "accept": "text/html",
+          "accept-language": "en-US,en;q=0.9"
+        }
+      },
+      "slots": [
+        {
+          "param": "origin",
+          "at": [
+            "path:1"
+          ]
+        },
+        {
+          "param": "destination",
+          "at": [
+            "path:2"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://www.kayak.com/flight-routes/{origin}/{destination}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "www.kayak.com",
+        "path": "/flight-routes/*/*"
+      },
+      "response": {
+        "format": "html",
+        "contentType": "text/html;charset=UTF-8",
+        "pick": [
+          "dates",
+          "airline",
+          "price",
+          "times",
+          "durations",
+          "stops"
+        ],
+        "html": {
+          "items": "[role=tabpanel]:has(h3:contains(Recent round-trip flight deals)) [data-flight-deal-card]",
+          "fields": {
+            "dates": "div > div:first-child > span:first-child",
+            "airline": "[class$=\"-airline-name\"]",
+            "price": "[class$=\"-price\"]",
+            "times": "all:[class*=\"-mod-large\"] > [class$=\"-primary-text\"]",
+            "durations": "all:[class*=\"-mod-small\"] > [class$=\"-primary-text\"]",
+            "stops": "all:[class*=\"-mod-small\"] > [class$=\"-supporting-text\"]"
+          }
+        },
+        "sample": [
+          {
+            "dates": "text",
+            "airline": "text",
+            "price": "$94",
+            "times": [
+              "8:09 am - 9:57 am"
+            ],
+            "durations": [
+              "1h 48m"
+            ],
+            "stops": [
+              "text"
+            ]
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "origin",
+          "type": "string",
+          "required": true,
+          "description": "Departure segment from a KAYAK flight route URL, including the airport or metro code.",
+          "example": "San-Francisco-SFO",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*-[A-Z0-9]{3}$",
+          "hint": "a route segment such as San-Francisco-SFO or Chicago-CHI"
+        },
+        {
+          "name": "destination",
+          "type": "string",
+          "required": true,
+          "description": "Arrival segment from a KAYAK flight route URL, including the airport or metro code.",
+          "example": "Los-Angeles-LAX",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*-[A-Z0-9]{3}$",
+          "hint": "a route segment such as San-Francisco-SFO or Chicago-CHI"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "origin": "Boston-Logan-Intl-BOS",
+            "destination": "Chicago-CHI"
+          },
+          "expect": "result",
+          "purpose": "The Boston to Chicago page shows its own round-trip deals and dates."
+        }
+      ]
+    },
+    {
+      "name": "getRoutePrices",
+      "description": "Get the monthly historical round-trip prices for a KAYAK flight route.",
+      "request": {
+        "method": "GET",
+        "url": "https://www.kayak.com/flight-routes/%7Borigin%7D/%7Bdestination%7D",
+        "headers": {
+          "accept": "text/html",
+          "accept-language": "en-US,en;q=0.9"
+        }
+      },
+      "slots": [
+        {
+          "param": "origin",
+          "at": [
+            "path:1"
+          ]
+        },
+        {
+          "param": "destination",
+          "at": [
+            "path:2"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://www.kayak.com/flight-routes/{origin}/{destination}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "www.kayak.com",
+        "path": "/flight-routes/*/*"
+      },
+      "response": {
+        "format": "embedded",
+        "contentType": "text/html;charset=UTF-8",
+        "extract": "[0].variableMeasured",
+        "pick": [
+          "month=name",
+          "price=value",
+          "currency=unitText"
+        ],
+        "embedded": {
+          "regex": "application/ld\\+json[^>]*>\\s*(\\[)\\s*\\{\\s*\"@type\"\\s*:\\s*\"Dataset\""
+        },
+        "sample": [
+          {
+            "month": "text",
+            "price": "192.0",
+            "currency": "text"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "origin",
+          "type": "string",
+          "required": true,
+          "description": "Departure segment from a KAYAK flight route URL, including the airport or metro code.",
+          "example": "San-Francisco-SFO",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*-[A-Z0-9]{3}$",
+          "hint": "a route segment such as San-Francisco-SFO or Chicago-CHI"
+        },
+        {
+          "name": "destination",
+          "type": "string",
+          "required": true,
+          "description": "Arrival segment from a KAYAK flight route URL, including the airport or metro code.",
+          "example": "Los-Angeles-LAX",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*-[A-Z0-9]{3}$",
+          "hint": "a route segment such as San-Francisco-SFO or Chicago-CHI"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "origin": "Boston-Logan-Intl-BOS",
+            "destination": "Chicago-CHI"
+          },
+          "expect": "result",
+          "purpose": "The Boston to Chicago price chart shows its own monthly values."
+        }
+      ]
+    },
+    {
+      "name": "findPlaces",
+      "description": "KAYAK's search box for stays: cities, areas and properties matching a name, with the cityId listCityStays takes.",
+      "request": {
+        "method": "GET",
+        "url": "https://www.kayak.com/mvm/smartyv2/search?f=j&s=50&where=%7Bname%7D&lc=en&lc_cc=US",
+        "headers": {
+          "accept": "application/json",
+          "accept-language": "en-US,en;q=0.9",
+          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+          "x-requested-with": "XMLHttpRequest",
+          "referer": "https://www.kayak.com/hotels"
+        }
+      },
+      "slots": [
+        {
+          "param": "name",
+          "at": [
+            "query:where"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://www.kayak.com/hotels"
+      },
+      "match": {
+        "method": "GET",
+        "host": "www.kayak.com",
+        "path": "/mvm/smartyv2/search"
+      },
+      "response": {
+        "format": "json",
+        "pick": [
+          "name=displayname",
+          "kind=loctype",
+          "cityId=ctid",
+          "country",
+          "region",
+          "timezone",
+          "latitude=lat",
+          "longitude=lng",
+          "stayId=hid",
+          "airport=ap"
+        ],
+        "sample": [
+          {
+            "name": "text",
+            "kind": "text",
+            "cityId": 2172,
+            "country": "text",
+            "region": "text",
+            "timezone": "text",
+            "latitude": 38.7156,
+            "longitude": -9.13726,
+            "airport": "text"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "City or property name.",
+          "example": "lisbon"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "name": "kyoto"
+          },
+          "expect": "result",
+          "purpose": "another city"
+        }
+      ]
+    },
+    {
+      "name": "listCityStays",
+      "description": "KAYAK's best places to stay in a city: cost a night from, in USD, guest score with review count, stars, address, features and coordinates. No dates: use it to shortlist and budget.",
+      "request": {
+        "method": "GET",
+        "url": "https://www.kayak.com/x-Hotels.%7BcityId%7D.hotel.ksp",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "accept-language": "en-US,en;q=0.9",
+          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+        }
+      },
+      "slots": [
+        {
+          "param": "cityId",
+          "at": [
+            "path:0"
+          ],
+          "template": "x-Hotels.{cityId}.hotel.ksp"
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://www.kayak.com/x-Hotels.{cityId}.hotel.ksp"
+      },
+      "match": {
+        "method": "GET",
+        "host": "www.kayak.com",
+        "path": "/*"
+      },
+      "response": {
+        "format": "embedded",
+        "embedded": {
+          "regex": "\"recommendedBestHotels\":(\\[)"
+        },
+        "pick": [
+          "name",
+          "stayId=hotelId",
+          "nightUSD=priceInUSD",
+          "lowest=priceRange",
+          "score=aggregateRating.ratingValue",
+          "reviews=aggregateRating.ratingCount",
+          "stars",
+          "kind=stayClassificationLocalisedName",
+          "neighborhood=neighborhoodName",
+          "address=address.streetAddress",
+          "postalCode=address.postalCode",
+          "latitude",
+          "longitude",
+          "features",
+          "phone=telephone",
+          "description",
+          "link"
+        ],
+        "sample": [
+          {
+            "name": "text",
+            "stayId": "1071140066",
+            "nightUSD": 85,
+            "lowest": "$72",
+            "score": 89,
+            "reviews": 3479,
+            "stars": 4,
+            "kind": "text",
+            "neighborhood": "text",
+            "address": "text",
+            "postalCode": "2685-869",
+            "latitude": 38.7892,
+            "longitude": -9.12598,
+            "features": [
+              "text"
+            ],
+            "phone": "text",
+            "description": "text",
+            "link": "text"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "cityId",
+          "type": "string",
+          "required": true,
+          "description": "The city's number from findPlaces.",
+          "example": "2172",
+          "pattern": "^\\d+$",
+          "hint": "digits"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "cityId": "20339"
+          },
+          "expect": "result",
+          "purpose": "another city, Kyoto"
+        }
+      ]
+    }
+  ]
+}

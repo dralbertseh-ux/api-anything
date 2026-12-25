@@ -1,0 +1,407 @@
+{
+  "name": "hays",
+  "displayName": "Hays UK",
+  "baseUrl": "https://www.hays.co.uk",
+  "description": "Public structured job metadata from Hays UK posting pages.",
+  "operations": [
+    {
+      "name": "getJob",
+      "description": "Read selected public structured metadata for one source-linked Hays UK job posting.",
+      "request": {
+        "method": "GET",
+        "url": "https://www.hays.co.uk/job-detail/%7Bjob%7D?jobSource=HaysGCJ",
+        "headers": {
+          "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+          "upgrade-insecure-requests": "1",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Google Chrome\";v=\"155\", \"Chromium\";v=\"155\", \"Not(A:Brand\";v=\"24\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\""
+        }
+      },
+      "slots": [
+        {
+          "param": "job",
+          "at": [
+            "path:1"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://www.hays.co.uk/job-detail/{job}?jobSource=HaysGCJ"
+      },
+      "match": {
+        "method": "GET",
+        "host": "www.hays.co.uk",
+        "path": "/job-detail/*"
+      },
+      "response": {
+        "format": "embedded",
+        "contentType": "text/html; charset=utf-8",
+        "pick": [
+          "title",
+          "jobReference=identifier.propertyID",
+          "reference=identifier.value",
+          "employmentType",
+          "industry",
+          "occupationalCategory",
+          "location=jobLocation.address.addressLocality"
+        ],
+        "embedded": {
+          "regex": "<script[^>]*type=\"application/ld\\+json\"[^>]*>([\\s\\S]*?)</script>"
+        },
+        "sample": {
+          "title": "text",
+          "jobReference": "…_5424955",
+          "reference": "4842339",
+          "employmentType": [
+            "text"
+          ],
+          "industry": "text",
+          "occupationalCategory": "text",
+          "location": "text"
+        }
+      },
+      "params": [
+        {
+          "name": "job",
+          "type": "string",
+          "required": true,
+          "description": "Exact route segment after /job-detail/ from a Hays UK posting URL, including its public reference.",
+          "example": "quantity-surveyor-glasgow_4842339",
+          "pattern": "[A-Za-z0-9_().-]{3,180}",
+          "hint": "Copy the exact job-detail route segment, without slash or query string."
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "job": "graduate-embedded-software-engineer-(c-python)-southampton_4843505"
+          },
+          "expect": "result",
+          "purpose": "A different public posting has a distinct title, references and location."
+        }
+      ]
+    },
+    {
+      "name": "searchJobs",
+      "description": "Search Hays UK jobs by title or skill, place, distance and contract kind: title, place, pay, specialism, industry, working pattern, publication and closing dates, 10 a page.",
+      "links": [
+        {
+          "from": "job",
+          "to": {
+            "op": "getJob",
+            "arg": "job"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "https://mapi.hays.com/jobportalapi/int/s/gb/en/jobportal/job/browse/v1/getCombinedJobs",
+        "headers": {
+          "accept": "application/json",
+          "accept-language": "en-US,en;q=0.9",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "content-type": "application/json",
+          "origin": "https://www.hays.co.uk",
+          "referer": "https://www.hays.co.uk/",
+          "x-auth": "3445567779875544",
+          "authorization": "",
+          "x-session": ""
+        },
+        "body": "{\"facetLocation\":\"\",\"flexibleWorking\":\"false\",\"fullTime\":\"false\",\"industry\":[],\"isSponsored\":false,\"jobType\":[],\"partTime\":\"false\",\"query\":\"\",\"locations\":\"\",\"salMax\":\"\",\"salMin\":\"\",\"sortType\":\"\",\"specialismId\":\"\",\"subSpecialismId\":\"\",\"typeOnlyFilter\":\"\",\"userAgent\":\"-Desktop\",\"radius\":15,\"isCrossCountry\":false,\"isResponseCountry\":false,\"responseSiteLocale\":\"\",\"pageToken\":\"0\",\"jobId\":\"\",\"jobRefrence\":\"\",\"crossCountryUrl\":\"\",\"payType\":\"\",\"type\":\"search\",\"cookieDomain\":\".hays.co.uk\"}"
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "body",
+            "json:/query"
+          ]
+        },
+        {
+          "param": "location",
+          "at": [
+            "body",
+            "json:/facetLocation"
+          ]
+        },
+        {
+          "param": "radius",
+          "at": [
+            "body",
+            "json:/radius"
+          ]
+        },
+        {
+          "param": "jobTypes",
+          "at": [
+            "body",
+            "json:/jobType"
+          ]
+        },
+        {
+          "param": "pageToken",
+          "at": [
+            "body",
+            "json:/pageToken"
+          ]
+        },
+        {
+          "ref": "session:searchJobs/authorization",
+          "at": [
+            "header:authorization"
+          ]
+        },
+        {
+          "ref": "session:searchJobs/x-session",
+          "at": [
+            "header:x-session"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://www.hays.co.uk/job-search?q={q}&location={location}"
+      },
+      "match": {
+        "method": "POST",
+        "host": "mapi.hays.com",
+        "path": "/jobportalapi/int/s/gb/en/jobportal/job/browse/v1/getCombinedJobs"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": "data.result.jobs",
+        "pick": [
+          "title",
+          "job=nonFilterableCustomFields.xLocaleRecordID.values[0]~/job-detail/([^/?#]+)",
+          "location",
+          "pay=incentives",
+          "payMin=nonFilterableCustomFields.xminSalary.values[0]",
+          "payMax=nonFilterableCustomFields.xmaxSalary.values[0]",
+          "payUnit=nonFilterableCustomFields.SalaryType.values[0]",
+          "currency=nonFilterableCustomFields.SalaryCurrency.values[0]",
+          "jobType=nonFilterableCustomFields.xjobType.values[0]",
+          "published=nonFilterableCustomFields.xReleaseDate.values[0]",
+          "closes=nonFilterableCustomFields.ExpDate.values[0]",
+          "category=department",
+          "industry=nonFilterableCustomFields.xIndustry.values[0]",
+          "fullTime=nonFilterableCustomFields.FullTime.values[0]",
+          "flexible=nonFilterableCustomFields.FlexibleWorking.values[0]",
+          "summary"
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": true,
+          "description": "A job title or skill.",
+          "example": "Accountant"
+        },
+        {
+          "name": "location",
+          "type": "string",
+          "required": false,
+          "description": "A UK town or area followed by \", UK\" (Leeds, UK).",
+          "default": "",
+          "example": "Leeds, UK"
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "required": false,
+          "description": "Miles around the place.",
+          "default": 15,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "jobTypes",
+          "type": "array",
+          "required": false,
+          "default": [],
+          "description": "Contract kinds as a list: \"P\" permanent, \"T\" temporary, \"C\" contract."
+        },
+        {
+          "name": "pageToken",
+          "type": "string",
+          "required": false,
+          "description": "The nextPage of the previous answer; leave out for the first page.",
+          "default": "0"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "q": "Electrician",
+            "location": "London, UK",
+            "radius": 30,
+            "jobTypes": "[\"T\"]"
+          },
+          "expect": "result",
+          "purpose": "Every filter set on another search."
+        },
+        {
+          "args": {
+            "q": "zzqqnosuchjobword",
+            "location": "Leeds, UK"
+          },
+          "expect": "empty",
+          "purpose": "A word no job holds."
+        }
+      ],
+      "paging": {
+        "param": "pageToken",
+        "next": "data.result.nextPageToken"
+      },
+      "public": [
+        "x-auth"
+      ]
+    },
+    {
+      "name": "countJobs",
+      "description": "How many Hays UK jobs match the same words and filters as searchJobs, split by contract kind, industry and place.",
+      "request": {
+        "method": "POST",
+        "url": "https://mapi.hays.com/jobportalapi/int/s/gb/en/jobportal/job/browse/v1/getCombinedJobs",
+        "headers": {
+          "accept": "application/json",
+          "accept-language": "en-US,en;q=0.9",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "content-type": "application/json",
+          "origin": "https://www.hays.co.uk",
+          "referer": "https://www.hays.co.uk/",
+          "x-auth": "3445567779875544",
+          "authorization": "",
+          "x-session": ""
+        },
+        "body": "{\"facetLocation\":\"\",\"flexibleWorking\":\"false\",\"fullTime\":\"false\",\"industry\":[],\"isSponsored\":false,\"jobType\":[],\"partTime\":\"false\",\"query\":\"\",\"locations\":\"\",\"salMax\":\"\",\"salMin\":\"\",\"sortType\":\"\",\"specialismId\":\"\",\"subSpecialismId\":\"\",\"typeOnlyFilter\":\"\",\"userAgent\":\"-Desktop\",\"radius\":15,\"isCrossCountry\":false,\"isResponseCountry\":false,\"responseSiteLocale\":\"\",\"pageToken\":\"0\",\"jobId\":\"\",\"jobRefrence\":\"\",\"crossCountryUrl\":\"\",\"payType\":\"\",\"type\":\"search\",\"cookieDomain\":\".hays.co.uk\"}"
+      },
+      "slots": [
+        {
+          "param": "q",
+          "at": [
+            "body",
+            "json:/query"
+          ]
+        },
+        {
+          "param": "location",
+          "at": [
+            "body",
+            "json:/facetLocation"
+          ]
+        },
+        {
+          "param": "radius",
+          "at": [
+            "body",
+            "json:/radius"
+          ]
+        },
+        {
+          "param": "jobTypes",
+          "at": [
+            "body",
+            "json:/jobType"
+          ]
+        },
+        {
+          "ref": "session:countJobs/authorization",
+          "at": [
+            "header:authorization"
+          ]
+        },
+        {
+          "ref": "session:countJobs/x-session",
+          "at": [
+            "header:x-session"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://www.hays.co.uk/job-search?q={q}&location={location}"
+      },
+      "match": {
+        "method": "POST",
+        "host": "mapi.hays.com",
+        "path": "/jobportalapi/int/s/gb/en/jobportal/job/browse/v1/getCombinedJobs"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json; charset=utf-8",
+        "extract": "data.result",
+        "pick": [
+          "total=resultCount",
+          "split=histograms"
+        ]
+      },
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "required": true,
+          "description": "A job title or skill.",
+          "example": "Accountant"
+        },
+        {
+          "name": "location",
+          "type": "string",
+          "required": false,
+          "description": "A UK town or area followed by \", UK\" (Leeds, UK).",
+          "default": "",
+          "example": "Leeds, UK"
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "required": false,
+          "description": "Miles around the place.",
+          "default": 15,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "jobTypes",
+          "type": "array",
+          "required": false,
+          "default": [],
+          "description": "Contract kinds as a list: \"P\" permanent, \"T\" temporary, \"C\" contract."
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "q": "Accountant",
+            "location": "Leeds, UK",
+            "jobTypes": "[\"T\"]"
+          },
+          "expect": "result",
+          "purpose": "Fewer than the example."
+        }
+      ],
+      "public": [
+        "x-auth"
+      ]
+    }
+  ]
+}

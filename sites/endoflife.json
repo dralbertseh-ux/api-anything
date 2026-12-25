@@ -1,0 +1,484 @@
+{
+  "name": "endoflife",
+  "displayName": "endoflife.date",
+  "baseUrl": "https://endoflife.date",
+  "description": "Support and end-of-life dates for 490 products: languages, frameworks, databases, operating systems, devices and server software, with the latest version of each release.",
+  "operations": [
+    {
+      "name": "listProducts",
+      "description": "Every product the site tracks, with the name the other operations take.",
+      "request": {
+        "method": "GET",
+        "url": "https://endoflife.date/api/v1/products",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [],
+      "volatile": [],
+      "trigger": {
+        "url": "https://endoflife.date/"
+      },
+      "match": {
+        "method": "GET",
+        "host": "endoflife.date",
+        "path": "/api/v1/products"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json",
+        "extract": "result",
+        "pick": [
+          "product=name",
+          "label",
+          "category",
+          "aliases"
+        ],
+        "sample": [
+          {
+            "product": "text",
+            "label": "text",
+            "category": "text",
+            "aliases": [
+              "text"
+            ]
+          }
+        ]
+      },
+      "params": [],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "links": [
+        {
+          "from": "product",
+          "to": {
+            "op": "getProduct",
+            "arg": "product"
+          }
+        },
+        {
+          "from": "product",
+          "to": {
+            "op": "listReleases",
+            "arg": "product"
+          }
+        }
+      ]
+    },
+    {
+      "name": "listCategory",
+      "description": "The products in one category.",
+      "request": {
+        "method": "GET",
+        "url": "https://endoflife.date/api/v1/categories/%7Bcategory%7D",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [
+        {
+          "param": "category",
+          "at": [
+            "path:3"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://endoflife.date/tags/{category}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "endoflife.date",
+        "path": "/api/v1/categories/*"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json",
+        "extract": "result",
+        "pick": [
+          "product=name",
+          "label",
+          "aliases",
+          "tags"
+        ],
+        "sample": [
+          {
+            "product": "text",
+            "label": "text",
+            "aliases": [
+              "text"
+            ],
+            "tags": [
+              "text"
+            ]
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "category",
+          "type": "string",
+          "required": true,
+          "description": "Category.",
+          "example": "framework",
+          "enum": [
+            "app",
+            "database",
+            "device",
+            "framework",
+            "lang",
+            "os",
+            "server-app",
+            "service",
+            "standard"
+          ]
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "category": "lang"
+          },
+          "expect": "result",
+          "purpose": "Another category."
+        }
+      ],
+      "links": [
+        {
+          "from": "product",
+          "to": {
+            "op": "listReleases",
+            "arg": "product"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getProduct",
+      "description": "One product: aliases, package identifiers, how to print its version, and its support policy page.",
+      "request": {
+        "method": "GET",
+        "url": "https://endoflife.date/api/v1/products/%7Bproduct%7D",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [
+        {
+          "param": "product",
+          "at": [
+            "path:3"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://endoflife.date/{product}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "endoflife.date",
+        "path": "/api/v1/products/*"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json",
+        "extract": "result",
+        "pick": [
+          "product=name",
+          "label",
+          "category",
+          "aliases",
+          "tags",
+          "versionCommand",
+          "identifiers=identifiers[*].id",
+          "supportPhases=labels",
+          "page=links.html",
+          "releasePolicy=links.releasePolicy"
+        ],
+        "sample": {
+          "product": "text",
+          "label": "text",
+          "category": "text",
+          "aliases": [
+            "text"
+          ],
+          "tags": [
+            "text"
+          ],
+          "versionCommand": "text",
+          "identifiers": [
+            "text"
+          ],
+          "supportPhases": {
+            "eoas": "text",
+            "discontinued": null,
+            "eol": "text",
+            "eoes": "text"
+          },
+          "page": "text",
+          "releasePolicy": "text"
+        }
+      },
+      "params": [
+        {
+          "name": "product",
+          "type": "string",
+          "required": true,
+          "description": "Product name from listProducts, such as nodejs, python, postgresql or ubuntu.",
+          "example": "nodejs",
+          "pattern": "[a-z0-9][a-z0-9.+-]*",
+          "hint": "a lower-case product name such as nodejs"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "product": "python"
+          },
+          "expect": "result",
+          "purpose": "Another product."
+        },
+        {
+          "args": {
+            "product": "zzqqxnomatch"
+          },
+          "expect": "input",
+          "purpose": "A product the site does not track."
+        }
+      ],
+      "links": [
+        {
+          "from": "product",
+          "to": {
+            "op": "listReleases",
+            "arg": "product"
+          }
+        }
+      ]
+    },
+    {
+      "name": "listReleases",
+      "description": "Every release cycle of a product, newest first: support and end-of-life dates, LTS, whether it is still maintained, and its latest version.",
+      "request": {
+        "method": "GET",
+        "url": "https://endoflife.date/api/v1/products/%7Bproduct%7D",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [
+        {
+          "param": "product",
+          "at": [
+            "path:3"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://endoflife.date/{product}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "endoflife.date",
+        "path": "/api/v1/products/*"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json",
+        "extract": "result.releases",
+        "pick": [
+          "release=name",
+          "label",
+          "codename",
+          "releaseDate",
+          "isLts",
+          "ltsFrom",
+          "activeSupportEnds=eoasFrom",
+          "isEol",
+          "eolFrom",
+          "extendedSupportEnds=eoesFrom",
+          "isMaintained",
+          "latestVersion=latest.name",
+          "latestDate=latest.date"
+        ],
+        "sample": [
+          {
+            "release": "26",
+            "label": "text",
+            "codename": null,
+            "releaseDate": "2026-05-05",
+            "isLts": true,
+            "ltsFrom": "2026-10-28",
+            "activeSupportEnds": "2027-10-27",
+            "isEol": false,
+            "eolFrom": "2029-04-30",
+            "extendedSupportEnds": null,
+            "isMaintained": true,
+            "latestVersion": "26.15.1",
+            "latestDate": "2026-12-17"
+          }
+        ]
+      },
+      "params": [
+        {
+          "name": "product",
+          "type": "string",
+          "required": true,
+          "description": "Product name from listProducts, such as nodejs, python, postgresql or ubuntu.",
+          "example": "nodejs",
+          "pattern": "[a-z0-9][a-z0-9.+-]*",
+          "hint": "a lower-case product name such as nodejs"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "product": "django"
+          },
+          "expect": "result",
+          "purpose": "Another product."
+        }
+      ],
+      "links": [
+        {
+          "from": "release",
+          "to": {
+            "op": "getRelease",
+            "arg": "release"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getRelease",
+      "description": "One release cycle: is it end of life, until when is it supported, and its latest version.",
+      "request": {
+        "method": "GET",
+        "url": "https://endoflife.date/api/v1/products/%7Bproduct%7D/releases/%7Brelease%7D",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      "slots": [
+        {
+          "param": "product",
+          "at": [
+            "path:3"
+          ]
+        },
+        {
+          "param": "release",
+          "at": [
+            "path:5"
+          ]
+        }
+      ],
+      "volatile": [],
+      "trigger": {
+        "url": "https://endoflife.date/{product}"
+      },
+      "match": {
+        "method": "GET",
+        "host": "endoflife.date",
+        "path": "/api/v1/products/*/releases/*"
+      },
+      "response": {
+        "format": "json",
+        "contentType": "application/json",
+        "extract": "result",
+        "pick": [
+          "release=name",
+          "label",
+          "codename",
+          "releaseDate",
+          "isLts",
+          "ltsFrom",
+          "activeSupportEnds=eoasFrom",
+          "isEol",
+          "eolFrom",
+          "extendedSupportEnds=eoesFrom",
+          "isMaintained",
+          "latestVersion=latest.name",
+          "latestDate=latest.date"
+        ],
+        "sample": {
+          "release": "20",
+          "label": "text",
+          "codename": null,
+          "releaseDate": "2023-04-18",
+          "isLts": true,
+          "ltsFrom": "2023-10-24",
+          "activeSupportEnds": "2024-10-22",
+          "isEol": true,
+          "eolFrom": "2026-04-30",
+          "extendedSupportEnds": null,
+          "isMaintained": true,
+          "latestVersion": "20.20.2",
+          "latestDate": "2026-03-24"
+        }
+      },
+      "params": [
+        {
+          "name": "product",
+          "type": "string",
+          "required": true,
+          "description": "Product name from listProducts, such as nodejs, python, postgresql or ubuntu.",
+          "example": "nodejs",
+          "pattern": "[a-z0-9][a-z0-9.+-]*",
+          "hint": "a lower-case product name such as nodejs"
+        },
+        {
+          "name": "release",
+          "type": "string",
+          "required": true,
+          "description": "Release cycle, such as 20, 3.9 or 22.04, or latest.",
+          "example": "20",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9._+-]*",
+          "hint": "a release cycle such as 20 or 3.9, never a full version"
+        }
+      ],
+      "readOnly": true,
+      "minTier": 1,
+      "learnedLoggedIn": false,
+      "checks": [
+        {
+          "args": {
+            "product": "python",
+            "release": "3.8"
+          },
+          "expect": "result",
+          "purpose": "A Python release past its end of life."
+        },
+        {
+          "args": {
+            "product": "python",
+            "release": "latest"
+          },
+          "expect": "result",
+          "purpose": "The newest release."
+        },
+        {
+          "args": {
+            "product": "nodejs",
+            "release": "20.1.0"
+          },
+          "expect": "input",
+          "purpose": "A full version is not a release cycle."
+        }
+      ]
+    }
+  ]
+}
